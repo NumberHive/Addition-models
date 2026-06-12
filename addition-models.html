@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Addition Models</title>
+<style>
+:root {
+  --primary: #5B7C99;
+  --primary-dark: #3D5670;
+  --blue: #5B7C99;
+  --blue-deep: #3D5670;
+  --blue-light: #D9E2EC;
+  --blue-subtle: #F0F4F8;
+  --color-a: #5B7C99;   /* first addend (blue) */
+  --color-b: #FF9500;   /* second addend (orange) */
+  --color-c: #6FAF6F;   /* sum (green tint) */
+  --accent: #FF9500;
+  --bg: #fafafa;
+  --card: #ffffff;
+  --muted: #9aa6b1;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: 'Nunito', 'Comic Sans MS', system-ui, sans-serif;
+  background: var(--bg);
+  color: #333;
+  margin: 0;
+  padding: 24px;
+}
+.wrap { max-width: 1400px; margin: 0 auto; }
+
+.header { text-align: center; margin-bottom: 24px; }
+h1 {
+  color: var(--blue-deep);
+  font-size: 32px;
+  margin: 0 0 16px 0;
+  letter-spacing: 0.5px;
+}
+.expression {
+  display: inline-block;
+  font-size: 56px;
+  font-weight: 800;
+  color: var(--blue-deep);
+  background: var(--card);
+  padding: 8px 36px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+.expression .plus { color: var(--accent); padding: 0 8px; }
+.expression .addend-a { color: var(--color-a); }
+.expression .addend-b { color: var(--color-b); }
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  background: var(--card);
+  padding: 24px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+.slider-group label {
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: var(--blue-deep);
+  font-size: 16px;
+}
+.slider-value {
+  display: inline-block;
+  background: var(--blue);
+  color: white;
+  padding: 2px 12px;
+  border-radius: 6px;
+  margin-left: 10px;
+  min-width: 36px;
+  text-align: center;
+  font-weight: 800;
+}
+.slider-group.b .slider-value { background: var(--color-b); }
+input[type=range] { width: 100%; accent-color: var(--blue); height: 28px; margin: 0; }
+.slider-group.b input[type=range] { accent-color: var(--color-b); }
+.slider-ticks { position: relative; height: 22px; margin-top: 2px; padding: 0 9px; }
+.slider-ticks .tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 11px;
+  color: #9aa6b1;
+  font-weight: 700;
+  user-select: none;
+  pointer-events: none;
+}
+.slider-ticks .tick::before {
+  content: '';
+  width: 1px;
+  height: 5px;
+  background: #c8d0d8;
+  margin-bottom: 2px;
+}
+.slider-ticks .tick.current { color: var(--blue); }
+.slider-ticks .tick.current::before { background: var(--blue); height: 7px; width: 2px; }
+.slider-group.b .slider-ticks .tick.current { color: var(--color-b); }
+.slider-group.b .slider-ticks .tick.current::before { background: var(--color-b); }
+
+.toggles {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.toggles button {
+  background: var(--card);
+  color: var(--blue-deep);
+  border: 2px solid var(--blue);
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.toggles button.active {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+.toggles button:hover { transform: translateY(-1px); }
+
+.models {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.model {
+  background: var(--card);
+  padding: 28px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+}
+.model h2 {
+  color: var(--blue-deep);
+  margin: 0 0 6px 0;
+  font-size: 22px;
+  letter-spacing: 0.5px;
+}
+.model-question { color: var(--blue); font-style: italic; margin-bottom: 16px; font-size: 14px; }
+.model.hidden { display: none; }
+.model-body {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: auto;
+  padding: 8px 0;
+}
+
+/* Set model */
+.set-display {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.set-op {
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+/* Bar model */
+.bar-model {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  max-width: 480px;
+}
+.bar-row { display: flex; align-items: center; gap: 12px; }
+.bar-label {
+  min-width: 64px;
+  text-align: right;
+  font-weight: 700;
+  color: var(--blue-deep);
+  font-size: 14px;
+}
+.bar-track { flex: 1; display: flex; height: 56px; border-radius: 6px; overflow: hidden; }
+.bar-piece {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 22px;
+  color: white;
+  border-right: 2px solid white;
+  transition: width 0.2s ease;
+}
+.bar-piece:last-child { border-right: none; }
+.bar-piece.whole { background: var(--blue-deep); width: 100%; }
+.bar-piece.a { background: var(--color-a); }
+.bar-piece.b { background: var(--color-b); }
+
+/* Number line */
+.numberline-wrap { width: 100%; max-width: 600px; padding: 0 12px; }
+
+/* Ten frame */
+.tenframe-display {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.tenframe-op { font-size: 28px; font-weight: 800; color: var(--accent); }
+.tenframe-svg { display: block; }
+
+@media (max-width: 980px) {
+  .models { grid-template-columns: 1fr; }
+  .controls { grid-template-columns: 1fr; }
+  .expression { font-size: 42px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <h1>ADDITION MODELS</h1>
+    <div class="expression">
+      <span class="addend-a" id="exp-a">3</span>
+      <span class="plus">+</span>
+      <span class="addend-b" id="exp-b">5</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="slider-group">
+      <label>First addend <span class="slider-value" id="val-a">3</span></label>
+      <input type="range" min="1" max="10" value="3" id="slider-a">
+      <div class="slider-ticks" id="ticks-a"></div>
+    </div>
+    <div class="slider-group b">
+      <label>Second addend <span class="slider-value" id="val-b">5</span></label>
+      <input type="range" min="1" max="10" value="5" id="slider-b">
+      <div class="slider-ticks" id="ticks-b"></div>
+    </div>
+  </div>
+
+  <div class="toggles">
+    <button data-toggle="set" class="active">Set</button>
+    <button data-toggle="numberline" class="active">Number Line</button>
+    <button data-toggle="bar" class="active">Part-Part-Whole</button>
+    <button data-toggle="tenframe" class="active">Ten Frame</button>
+  </div>
+
+  <div class="models">
+
+    <div class="model" id="model-set">
+      <h2>Set Model</h2>
+      <div class="model-question">Two groups combined make one bigger group.</div>
+      <div class="model-body">
+        <div class="set-display" id="set-display"></div>
+      </div>
+    </div>
+
+    <div class="model" id="model-numberline">
+      <h2>Number Line</h2>
+      <div class="model-question">Start at the first number, hop forward by the second.</div>
+      <div class="model-body">
+        <div class="numberline-wrap" id="numberline-display"></div>
+      </div>
+    </div>
+
+    <div class="model" id="model-bar">
+      <h2>Part-Part-Whole</h2>
+      <div class="model-question">Two parts compose the whole.</div>
+      <div class="model-body">
+        <div class="bar-model" id="bar-display"></div>
+      </div>
+    </div>
+
+    <div class="model" id="model-tenframe">
+      <h2>Ten Frame</h2>
+      <div class="model-question">Fill the frame from left to right. What does it take to make ten?</div>
+      <div class="model-body">
+        <div class="tenframe-display" id="tenframe-display"></div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const COLOR_A = '#5B7C99';
+const COLOR_B = '#FF9500';
+const COLOR_C = '#3D5670';
+const STROKE = '#3D5670';
+const FRAME_STROKE = '#3D5670';
+const FRAME_BG = '#FAFCFE';
+
+/* ---------- Hand-drawn circle ---------- */
+function handDrawnCircle(cx, cy, r, seed) {
+  const pts = 30;
+  let d = '';
+  for (let i = 0; i <= pts; i++) {
+    const angle = (i / pts) * Math.PI * 2;
+    const wob = 1 + Math.sin(seed * 3.1 + i * 1.7) * 0.04
+                  + Math.cos(seed * 0.7 + i * 0.9) * 0.03;
+    const x = cx + Math.cos(angle) * r * wob;
+    const y = cy + Math.sin(angle) * r * wob;
+    d += (i === 0 ? 'M' : 'L') + ` ${x.toFixed(2)} ${y.toFixed(2)} `;
+  }
+  return d + 'Z';
+}
+function dotPositions(n, R) {
+  if (n === 0) return [];
+  if (n === 1) return [[0, 0]];
+  const cols = Math.ceil(Math.sqrt(n));
+  const rows = Math.ceil(n / cols);
+  const spacing = Math.min((R * 1.7) / Math.max(cols, rows), 14);
+  const positions = [];
+  let placed = 0;
+  for (let r = 0; r < rows && placed < n; r++) {
+    const remaining = n - placed;
+    const inRow = Math.min(cols, remaining);
+    for (let c = 0; c < inRow; c++) {
+      const x = (c - (inRow - 1) / 2) * spacing;
+      const y = (r - (rows - 1) / 2) * spacing;
+      positions.push([x, y]);
+      placed++;
+    }
+  }
+  return positions;
+}
+
+function circleSvg(size, n, fillColor, dotColor, seed) {
+  const cx = size / 2, cy = size / 2, R = size * 0.4;
+  const pos = dotPositions(n, R - 6);
+  let dots = '';
+  for (const [px, py] of pos) {
+    dots += `<circle cx="${cx + px}" cy="${cy + py}" r="3.2" fill="${dotColor}"/>`;
+  }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <path d="${handDrawnCircle(cx, cy, R, seed)}" stroke="${STROKE}" stroke-width="2.5" fill="${fillColor}"/>
+    ${dots}
+  </svg>`;
+}
+
+/* ---------- Set Model ---------- */
+function renderSet(a, b) {
+  const c = $('set-display');
+  const sum = a + b;
+  const size = 100;
+  // Circle A (blue tint), Circle B (orange tint), Circle SUM (combined with both colors)
+  const A_BG = '#E3EBF3';
+  const B_BG = '#FFEAD1';
+  const SUM_BG = '#EFF3E8';
+  // For sum circle, draw both colored dots: a blue + b orange
+  const cx = size / 2, cy = size / 2, R = size * 0.4;
+  const sumPos = dotPositions(sum, R - 6);
+  let sumDots = '';
+  for (let i = 0; i < sumPos.length; i++) {
+    const color = i < a ? COLOR_A : COLOR_B;
+    sumDots += `<circle cx="${cx + sumPos[i][0]}" cy="${cy + sumPos[i][1]}" r="3.2" fill="${color}"/>`;
+  }
+  const sumSvg = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <path d="${handDrawnCircle(cx, cy, R, 5.3)}" stroke="${STROKE}" stroke-width="2.5" fill="${SUM_BG}"/>
+    ${sumDots}
+  </svg>`;
+  c.innerHTML = `
+    ${circleSvg(size, a, A_BG, COLOR_A, 1.1)}
+    <div class="set-op">+</div>
+    ${circleSvg(size, b, B_BG, COLOR_B, 2.7)}
+    <div class="set-op">=</div>
+    ${sumSvg}
+  `;
+}
+
+/* ---------- Number Line ---------- */
+function renderNumberLine(a, b) {
+  const sum = a + b;
+  const maxN = 20;
+  const c = $('numberline-display');
+  const totalW = 560;
+  const padX = 18;
+  const usable = totalW - padX * 2;
+  const xs = [];
+  for (let i = 0; i <= maxN; i++) xs.push(padX + usable * (i / maxN));
+  const baseY = 70;
+  const arcHeight = 26;
+  const height = baseY + 28;
+
+  // Hops from a to a+b (b small arcs)
+  let arcs = '';
+  for (let i = 0; i < b; i++) {
+    const xStart = xs[a + i];
+    const xEnd = xs[a + i + 1];
+    const midX = (xStart + xEnd) / 2;
+    const midY = baseY - arcHeight;
+    arcs += `<path d="M ${xStart} ${baseY} Q ${midX} ${midY} ${xEnd} ${baseY}"
+      stroke="${COLOR_B}" stroke-width="2.2" fill="none" stroke-linecap="round"
+      marker-end="url(#nlArrow)"/>`;
+  }
+
+  // Tick marks + numbers
+  let ticks = `<line x1="${xs[0]}" y1="${baseY}" x2="${xs[xs.length-1]}" y2="${baseY}" stroke="${STROKE}" stroke-width="2"/>`;
+  for (let i = 0; i <= maxN; i++) {
+    ticks += `<line x1="${xs[i]}" y1="${baseY-4}" x2="${xs[i]}" y2="${baseY+4}" stroke="${STROKE}" stroke-width="1.5"/>`;
+    ticks += `<text x="${xs[i]}" y="${baseY+18}" text-anchor="middle" font-size="11" font-weight="700" fill="${STROKE}">${i}</text>`;
+  }
+
+  // Start marker (filled circle at a)
+  const startMarker = `<circle cx="${xs[a]}" cy="${baseY}" r="6" fill="${COLOR_A}"/>`;
+  // End marker (orange ring at sum)
+  const endMarker = `<circle cx="${xs[sum]}" cy="${baseY}" r="6" fill="white" stroke="${COLOR_B}" stroke-width="3"/>`;
+
+  // Label for the hop count
+  const labelX = (xs[a] + xs[sum]) / 2;
+  const labelY = baseY - arcHeight - 6;
+  const hopLabel = `<text x="${labelX}" y="${labelY}" text-anchor="middle" font-size="13" font-weight="800" fill="${COLOR_B}">+${b}</text>`;
+
+  c.innerHTML = `
+    <svg viewBox="0 0 ${totalW} ${height}" width="100%" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <marker id="nlArrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth">
+          <path d="M0 0 L7 3.5 L0 7 Z" fill="${COLOR_B}"/>
+        </marker>
+      </defs>
+      ${ticks}
+      ${arcs}
+      ${hopLabel}
+      ${startMarker}
+      ${endMarker}
+    </svg>
+  `;
+}
+
+/* ---------- Part-Part-Whole ---------- */
+function renderBar(a, b) {
+  const sum = a + b;
+  const c = $('bar-display');
+  const aPct = (a / sum) * 100;
+  const bPct = (b / sum) * 100;
+  c.innerHTML = `
+    <div class="bar-row">
+      <span class="bar-label">Whole</span>
+      <div class="bar-track">
+        <div class="bar-piece whole">${sum}</div>
+      </div>
+    </div>
+    <div class="bar-row">
+      <span class="bar-label">Parts</span>
+      <div class="bar-track">
+        <div class="bar-piece a" style="width: ${aPct}%">${a}</div>
+        <div class="bar-piece b" style="width: ${bPct}%">${b}</div>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- Ten Frame ---------- */
+function tenFrameSvg(dots) {
+  // dots: array of length up to 10, each entry is null (empty) or a color string
+  const cellW = 28, cellH = 28;
+  const cols = 5, rows = 2;
+  const w = cellW * cols, h = cellH * rows;
+  let grid = '';
+  for (let r = 0; r < rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      grid += `<rect x="${col*cellW}" y="${r*cellH}" width="${cellW}" height="${cellH}" fill="${FRAME_BG}" stroke="${FRAME_STROKE}" stroke-width="1.2"/>`;
+    }
+  }
+  // Border
+  grid += `<rect x="0" y="0" width="${w}" height="${h}" fill="none" stroke="${FRAME_STROKE}" stroke-width="2.5"/>`;
+  // Dots
+  for (let i = 0; i < 10; i++) {
+    if (!dots[i]) continue;
+    const r = Math.floor(i / cols);
+    const col = i % cols;
+    const cx = col * cellW + cellW/2;
+    const cy = r * cellH + cellH/2;
+    grid += `<circle cx="${cx}" cy="${cy}" r="9" fill="${dots[i]}"/>`;
+  }
+  return `<svg class="tenframe-svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${grid}</svg>`;
+}
+
+function frameForCount(n, color) {
+  const arr = Array(10).fill(null);
+  for (let i = 0; i < Math.min(n, 10); i++) arr[i] = color;
+  return arr;
+}
+
+function combinedFrames(a, b) {
+  // Returns array of frames (each is length-10 dot array) representing a (COLOR_A) then b (COLOR_B)
+  const frames = [];
+  let current = Array(10).fill(null);
+  let pos = 0;
+  for (let i = 0; i < a; i++) {
+    if (pos >= 10) { frames.push(current); current = Array(10).fill(null); pos = 0; }
+    current[pos++] = COLOR_A;
+  }
+  for (let i = 0; i < b; i++) {
+    if (pos >= 10) { frames.push(current); current = Array(10).fill(null); pos = 0; }
+    current[pos++] = COLOR_B;
+  }
+  frames.push(current);
+  return frames;
+}
+
+function renderTenFrame(a, b) {
+  const c = $('tenframe-display');
+  const frameA = frameForCount(a, COLOR_A);
+  const frameB = frameForCount(b, COLOR_B);
+  const combined = combinedFrames(a, b);
+  let combinedHtml = combined.map(f => tenFrameSvg(f)).join('<span style="display:inline-block;width:6px"></span>');
+  c.innerHTML = `
+    ${tenFrameSvg(frameA)}
+    <div class="tenframe-op">+</div>
+    ${tenFrameSvg(frameB)}
+    <div class="tenframe-op">=</div>
+    ${combinedHtml}
+  `;
+}
+
+/* ---------- Tick marks ---------- */
+function buildTicks(containerId, current, color) {
+  const c = $(containerId);
+  c.innerHTML = '';
+  for (let i = 1; i <= 10; i++) {
+    const t = document.createElement('div');
+    t.className = 'tick' + (i === current ? ' current' : '');
+    t.style.left = `calc(9px + (100% - 18px) * ${(i - 1) / 9})`;
+    t.textContent = i;
+    c.appendChild(t);
+  }
+}
+
+/* ---------- Master render ---------- */
+function render() {
+  const a = parseInt($('slider-a').value);
+  const b = parseInt($('slider-b').value);
+  $('exp-a').textContent = a;
+  $('exp-b').textContent = b;
+  $('val-a').textContent = a;
+  $('val-b').textContent = b;
+  buildTicks('ticks-a', a);
+  buildTicks('ticks-b', b);
+  renderSet(a, b);
+  renderNumberLine(a, b);
+  renderBar(a, b);
+  renderTenFrame(a, b);
+}
+
+$('slider-a').addEventListener('input', render);
+$('slider-b').addEventListener('input', render);
+
+document.querySelectorAll('.toggles button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    btn.classList.toggle('active');
+    $('model-' + btn.dataset.toggle).classList.toggle('hidden');
+    render();
+  });
+});
+
+render();
+</script>
+</body>
+</html>
